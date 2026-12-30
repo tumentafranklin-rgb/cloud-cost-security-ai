@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 import costs
+import savings
 
 DATA = Path(__file__).parent.parent / "data" / "billing.csv"
 MONTHLY_BUDGET = 3500
@@ -96,3 +97,13 @@ with right:
 st.subheader("Most expensive resources this month")
 resources = cost_table(costs.group_by(month, "resource_id"), "Resource")
 st.dataframe(resources.head(5), hide_index=True)
+
+st.subheader("Where you can save")
+found = savings.find_savings(rows, savings.load_resources(DATA.parent / "resources.csv"))
+possible = sum(item["Saving per month"] for item in found)
+st.success(f"Fixing these could save about {possible:,.0f} dollars a month.")
+st.dataframe(
+    pd.DataFrame(found),
+    hide_index=True,
+    column_config={"Saving per month": st.column_config.NumberColumn(format="$%.2f")},
+)

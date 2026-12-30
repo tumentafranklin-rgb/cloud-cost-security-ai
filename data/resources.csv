@@ -1,0 +1,9 @@
+resource_id,average_cpu,attached
+i-web-01,38,
+i-web-02,35,
+i-api-01,52,
+i-batch-01,12,
+i-old-test,1,
+vol-web-data,,yes
+vol-orphan-1,,no
+vol-orphan-2,,no
