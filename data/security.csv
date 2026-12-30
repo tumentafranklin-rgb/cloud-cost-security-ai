@@ -1,0 +1,11 @@
+resource_id,public,open_to_internet,encrypted,key_age_days
+i-web-01,no,,yes,
+i-old-test,no,22,yes,
+lb-web,yes,443,yes,
+vol-web-data,no,,yes,
+vol-orphan-1,no,,no,
+db-payments,no,,yes,
+db-reports,no,,yes,
+bucket-logs,no,,yes,
+bucket-exports,yes,,yes,
+key-old-deploy,,,,412
