@@ -1,39 +1,51 @@
-"""Explain a problem in plain English, and never trust the AI's numbers."""
+"""Rules write the facts and the advice. The AI only adds why it matters."""
 
 import re
 
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
+START = "This matters because"
+MAX_WORDS = 40
+# Advice must come from the rules, and guesses about the data are not allowed
+NOT_ALLOWED = re.compile(
+    r"\b(delete|remove|stop|shut|disable|should|must|sensitive|confidential)\b",
+    re.IGNORECASE,
+)
 
 
 def numbers_in(text):
     return {float(number.replace(",", "")) for number in NUMBER.findall(text)}
 
 
-def simple_explanation(row):
-    """Used when the AI is off, fails, or gets a number wrong."""
-    text = f"{row['Problem']}. {row['What to do']}."
-    if row["Saving per month"] > 0:
-        text += f" This could save about ${row['Saving per month']:,.2f} a month."
-    return text
+def is_safe(reason, row):
+    """Accept only one short sentence, with no advice and no new numbers."""
+    return (
+        reason.startswith(START)
+        and reason.endswith(".")
+        and "\n" not in reason
+        and len(reason.split()) <= MAX_WORDS
+        and not NOT_ALLOWED.search(reason)
+        and numbers_in(reason) <= numbers_in(row["Problem"])
+    )
 
 
-def numbers_are_true(text, row):
-    """Every number the AI writes must come from the row it was given."""
-    allowed = numbers_in(row["Problem"]) | numbers_in(row["What to do"])
-    allowed |= {row["Saving per month"], float(round(row["Saving per month"]))}
-    # The resource name can contain digits, such as i-web-01
-    return numbers_in(text.replace(row["Resource"], "")) <= allowed
+def get_reason(row, ask_ai):
+    if ask_ai is None:
+        return ""
+    try:
+        reason = ask_ai(row).strip()
+    except Exception:
+        # The dashboard must keep working when the AI does not
+        return ""
+    return reason if is_safe(reason, row) else ""
 
 
 def explain(row, ask_ai=None):
-    """Return (text, who wrote it). ask_ai is a function that takes a row."""
-    if ask_ai is None:
-        return simple_explanation(row), "rules"
-    try:
-        text = ask_ai(row).strip()
-    except Exception:
-        # The dashboard must keep working when the AI does not
-        return simple_explanation(row), "rules"
-    if not text or not numbers_are_true(text, row):
-        return simple_explanation(row), "rules"
-    return text, "AI"
+    """Return (text, who wrote it)."""
+    reason = get_reason(row, ask_ai)
+    parts = [f"{row['Problem']}."]
+    if reason:
+        parts.append(reason)
+    parts.append(f"What to do: {row['What to do']}.")
+    if row["Saving per month"] > 0:
+        parts.append(f"This could save about ${row['Saving per month']:,.2f} a month.")
+    return " ".join(parts), "rules + AI" if reason else "rules"
