@@ -4,7 +4,9 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+import ai
 import costs
+import explain
 import priorities
 import savings
 import security
@@ -19,6 +21,12 @@ def dollars(amount):
 
 def cost_table(totals, name):
     return pd.DataFrame({name: list(totals), "Cost": list(totals.values())})
+
+
+@st.cache_data(show_spinner="Asking the AI on this computer...")
+def ask_once(row):
+    """Remember each answer, so the same question is not asked twice."""
+    return ai.ask_ai(row)
 
 
 def line_chart(table):
@@ -96,6 +104,14 @@ st.dataframe(
     hide_index=True,
     column_config={"Saving per month": st.column_config.NumberColumn(format="$%.2f")},
 )
+
+use_ai = st.toggle("Let AI explain why each problem matters")
+for fix in fixes:
+    text, writer = explain.explain(fix, ask_once if use_ai else None)
+    with st.expander(f"{fix['Risk']}: {fix['Resource']}"):
+        # st.text shows AI words as plain text, never as links or code
+        st.text(text)
+        st.caption(f"Written by: {writer}")
 
 st.subheader("Cost per day")
 daily = cost_table(costs.group_by(rows, "date"), "Day")
