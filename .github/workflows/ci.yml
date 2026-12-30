@@ -30,7 +30,9 @@ jobs:
         run: bandit -r app data
 
       - name: Scan Python packages
-        run: pip-audit -r requirements.txt
+        # CVE-2026-137940: pillow's ImageMath can crash. No fixed release yet,
+        # and nothing in this app uses ImageMath. Review by January 29, 2027
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   infrastructure:
     runs-on: ubuntu-24.04
